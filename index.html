@@ -3,31 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>체험 시간표 추천 & 동선 관리</title>
-  <!-- Tailwind CSS -->
+  <title>잡월드 체험 시간표 추천 및 동선 관리</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Noto Sans KR 폰트 -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans KR"', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body {
-      font-family: 'Noto Sans KR', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
       -webkit-tap-highlight-color: transparent;
-      background-color: #f8fafc;
     }
-    /* 스크롤바 숨기기 (모바일 친화) */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -35,993 +20,1074 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    @keyframes slideDown {
-      from { opacity: 0; transform: translateY(-8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-slide-down {
-      animation: slideDown 0.25s ease-out forwards;
-    }
   </style>
 </head>
-<body class="text-slate-800 antialiased pb-24">
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <!-- 모바일 우선 중앙 컨테이너 -->
+  <div class="max-w-lg mx-auto min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-20">
 
-  <!-- 앱 전체 컨테이너 (모바일 최적화 중앙 정렬) -->
-  <div class="max-w-lg mx-auto min-h-screen bg-slate-50 shadow-sm flex flex-col relative">
-
-    <!-- 1. 상단 고정 헤더 -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 pt-3 pb-3 shadow-sm">
-      <div class="flex items-center justify-between gap-2 mb-3">
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 pt-4 pb-3 space-y-3">
+      <div class="flex items-center justify-between gap-2">
         <div>
-          <h1 class="text-lg font-extrabold text-slate-900 tracking-tight flex items-center gap-1.5">
-            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs">⏱</span>
-            체험 동선 매니저
-          </h1>
-          <p class="text-[11px] text-slate-500 mt-0.5">완료 현황: <span id="progressText" class="font-bold text-indigo-600">0 / 0</span></p>
+          <h1 class="text-lg font-extrabold tracking-tight text-slate-900">잡월드 동선 추천</h1>
+          <p class="text-[11px] font-medium text-slate-500">시간표 자동 추천 · 다회차/날짜 기록 관리</p>
         </div>
+        <button id="openDataModalBtn" type="button"
+          class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white rounded-xl text-xs font-bold shadow-sm transition">
+          + 데이터
+        </button>
+      </div>
 
-        <div class="flex items-center gap-1.5">
-          <!-- 데이터 관리 버튼 -->
-          <button id="openDataModalBtn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition text-xs font-semibold flex items-center gap-1" title="시간표 데이터 관리">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-            </svg>
-            <span class="hidden sm:inline">데이터</span>
-          </button>
-
-          <!-- 1부 / 2부 전환 스위치 -->
-          <div class="flex bg-slate-100 p-1 rounded-xl">
-            <button id="part1Btn" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all">1부</button>
-            <button id="part2Btn" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all">2부</button>
-          </div>
+      <!-- 전체 진행률 바 -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px] font-bold">
+          <span class="text-slate-600">목표 달성 진행률</span>
+          <span id="progressText" class="text-indigo-600">0 / 0 (기록 0건)</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
         </div>
       </div>
 
-      <!-- 기준 시간 컨트롤 바 -->
-      <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-2 gap-2">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">기준 시간</span>
-          <input type="time" id="baseTimeInput" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button id="syncNowBtn" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold transition whitespace-nowrap">
-            현재시간
-          </button>
-          <span id="partRangeBadge" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-slate-200/70 text-slate-600 hidden sm:inline-block">
-            09:30~13:30
-          </span>
-        </div>
-      </div>
-
-      <!-- 진행률 바 -->
-      <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2.5">
-        <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: 0%;"></div>
-      </div>
+      <!-- 3개 탭 네비게이션 -->
+      <nav class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+        <button type="button" data-tab="recommend"
+          class="tab-btn py-2 rounded-xl text-xs font-extrabold transition">
+          추천 동선
+        </button>
+        <button type="button" data-tab="all"
+          class="tab-btn py-2 rounded-xl text-xs font-extrabold transition">
+          전체 시간표
+        </button>
+        <button type="button" data-tab="completed"
+          class="tab-btn py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1">
+          <span>완료 관리</span>
+          <span id="navCompletedBadge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-600 text-white leading-none">0</span>
+        </button>
+      </nav>
     </header>
 
-    <!-- 2. 현재 진행 중인 체험 배너 (동적 표시) -->
-    <section id="activeBanner" class="hidden px-4 pt-3 animate-slide-down">
-      <div class="bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-2xl p-4 shadow-md shadow-indigo-200/60">
-        <div class="flex items-start justify-between gap-2 mb-2">
-          <div class="flex items-center gap-1.5">
-            <span class="inline-block w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-100">현재 진행 중인 체험</span>
+    <!-- 진행 중인 체험 배너 -->
+    <div id="activeExpBanner" class="hidden mx-4 mt-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-3.5 shadow-md">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20">진행 중</span>
+            <span id="activeExpMeta" class="text-[11px] font-semibold text-indigo-100"></span>
           </div>
-          <span id="activeFloorBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white"></span>
+          <p id="activeExpName" class="text-sm font-extrabold truncate"></p>
+          <p id="activeExpTime" class="text-xs font-medium text-indigo-100 mt-0.5"></p>
         </div>
-
-        <h2 id="activeName" class="text-lg font-extrabold leading-snug"></h2>
-        <p id="activeTimeRange" class="text-xs text-indigo-100 mt-0.5 font-medium"></p>
-
-        <div class="flex items-center gap-2 mt-3.5">
-          <button id="completeActiveBtn" class="flex-1 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs py-2.5 px-3 rounded-xl shadow-sm transition active:scale-[0.98]">
-            종료 시간으로 이동 및 완료 처리
+        <div class="flex flex-col gap-1.5 shrink-0">
+          <button id="completeActiveBtn" type="button"
+            class="px-3 py-1.5 bg-white text-indigo-700 hover:bg-indigo-50 rounded-xl text-xs font-extrabold shadow-sm transition">
+            완료 처리
           </button>
-          <button id="cancelActiveBtn" class="px-3 py-2.5 bg-white/15 hover:bg-white/25 text-white font-semibold text-xs rounded-xl transition active:scale-[0.98]">
+          <button id="cancelActiveBtn" type="button"
+            class="px-3 py-1 bg-white/15 hover:bg-white/25 text-white rounded-xl text-[11px] font-semibold transition">
             취소
           </button>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- 메인 콘텐츠 영역 -->
-    <main class="flex-1 px-4 py-4">
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 px-4 pt-3 space-y-3">
 
-      <!-- 탭 1: 추천 체험 -->
-      <div id="tab-recommend" class="tab-panel space-y-3">
-        <!-- 필터 바 -->
-        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm space-y-2.5">
+      <!-- 탭 1: 추천 동선 -->
+      <section id="tab-recommend" class="tab-panel space-y-3">
+        <!-- 1부/2부 및 기준 시간 컨트롤 -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <button id="part1Btn" type="button"
+              class="py-2 rounded-xl text-xs font-extrabold border transition">
+              1부 (09:30~13:30)
+            </button>
+            <button id="part2Btn" type="button"
+              class="py-2 rounded-xl text-xs font-extrabold border transition">
+              2부 (14:30~18:30)
+            </button>
+          </div>
+
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-slate-600 whitespace-nowrap">이동 여유</span>
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="waitFilterGroup">
-              <button data-wait="all" class="filter-wait-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">전체</button>
-              <button data-wait="0" class="filter-wait-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 transition">0분+</button>
-              <button data-wait="5" class="filter-wait-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 transition">5분+</button>
-              <button data-wait="10" class="filter-wait-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 transition">10분+</button>
+            <label for="baseTimeInput" class="text-xs font-bold text-slate-600 shrink-0">기준 시간</label>
+            <div class="flex items-center gap-1.5 flex-1 justify-end">
+              <input id="baseTimeInput" type="time"
+                class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+              <button id="setNowBtn" type="button"
+                class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-[11px] font-bold transition shrink-0">
+                현재시간
+              </button>
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
-            <span class="text-xs font-bold text-slate-600 whitespace-nowrap">층수 필터</span>
-            <div class="flex gap-1.5" id="floorFilterGroup">
-              <button data-floor="all" class="filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white transition">전체</button>
-              <button data-floor="M층" class="filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition">M층</button>
-              <button data-floor="3층" class="filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 transition">3층</button>
-            </div>
+          <!-- 필터 칩 -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <button type="button" data-floor="all" class="floor-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0">전체 층</button>
+            <button type="button" data-floor="M층" class="floor-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0">M층</button>
+            <button type="button" data-floor="3층" class="floor-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0">3층</button>
+            <span class="w-px h-4 bg-slate-200 mx-0.5 shrink-0"></span>
+            <button type="button" data-wait="all" class="wait-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0">전체 대기</button>
+            <button type="button" data-wait="10" class="wait-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0">10분 이내</button>
+            <button type="button" data-wait="0" class="wait-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0">바로 시작</button>
           </div>
         </div>
 
-        <!-- 추천 리스트 헤더 -->
         <div class="flex items-center justify-between px-1">
-          <h2 class="text-sm font-extrabold text-slate-800">지금 추천하는 체험</h2>
-          <span id="recommendCount" class="text-xs font-semibold text-slate-500">0건</span>
+          <p id="recommendSummary" class="text-xs font-bold text-slate-600">추천 체험 목록</p>
+          <span class="text-[10px] font-medium text-slate-400">시작 시 종료시간으로 자동 이동</span>
         </div>
 
-        <!-- 추천 카드 목록 -->
         <div id="recommendList" class="space-y-2.5"></div>
-      </div>
+      </section>
 
-      <!-- 탭 2: 완료 관리 -->
-      <div id="tab-completed" class="tab-panel hidden space-y-3">
-        <div class="flex items-center justify-between bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div>
-            <h2 class="text-sm font-extrabold text-slate-800">완료한 체험 기록</h2>
-            <p class="text-[11px] text-slate-500 mt-0.5">날짜별로 정리된 체험 타임라인입니다.</p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button id="toggleAddPastBtn" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition">
-              + 과거 추가
-            </button>
-            <button id="resetCompletedBtn" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold transition">
-              초기화
-            </button>
-          </div>
+      <!-- 탭 2: 전체 시간표 -->
+      <section id="tab-all" class="tab-panel hidden space-y-3">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm space-y-2.5">
+          <input id="allSearchInput" type="text" placeholder="체험 이름 검색 (예: 경찰서, 피자가게)"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          <div id="durationFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        </div>
+        <div id="allScheduleList" class="space-y-3"></div>
+      </section>
+
+      <!-- 탭 3: 완료 관리 -->
+      <section id="tab-completed" class="tab-panel hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button id="toggleAddPastBtn" type="button"
+            class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+            + 과거 추가
+          </button>
+          <button id="resetCompletedBtn" type="button"
+            class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold transition">
+            완료 전체 초기화
+          </button>
         </div>
 
-        <!-- 과거 완료 체험 수동 추가 폼 (토글) -->
-        <form id="addPastExpForm" class="hidden bg-white p-3.5 rounded-2xl border border-indigo-200 shadow-sm space-y-2.5 animate-slide-down">
+        <!-- 과거 완료 체험 추가 폼 -->
+        <form id="addPastExpForm" class="hidden bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-indigo-800">과거 완료 체험 직접 등록</h3>
-            <button type="button" id="closeAddPastBtn" class="text-xs text-slate-400 hover:text-slate-600 font-bold">닫기</button>
+            <h3 class="text-xs font-extrabold text-slate-800">과거 완료 체험 등록</h3>
+            <button id="closeAddPastBtn" type="button" class="text-xs font-bold text-slate-400 hover:text-slate-600">닫기</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-1">체험 선택</label>
-              <select id="pastExpSelect" required class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"></select>
+              <select id="pastExpSelect" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"></select>
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-1">체험 날짜</label>
-              <input type="date" id="pastExpDate" required class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+              <input id="pastExpDate" type="date" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-1">구분</label>
-              <select id="pastExpPart" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">부</label>
+              <select id="pastExpPart" class="w-full px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
                 <option value="1">1부</option>
                 <option value="2">2부</option>
               </select>
             </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-1">시작 시간(선택)</label>
-              <input type="time" id="pastExpStart" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-1">종료 시간(선택)</label>
-              <input type="time" id="pastExpEnd" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+            <div class="col-span-2">
+              <label class="block text-[10px] font-bold text-slate-500 mb-1">체험 시간 (선택)</label>
+              <input id="pastExpTime" type="text" placeholder="예: 09:35~10:05" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
             </div>
           </div>
-          <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition">
-            완료 기록에 추가
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">세부 메모 / 회차 (선택)</label>
+            <input id="pastExpNote" type="text" placeholder="예: 1차 교통경찰, 2차 과학수사 등" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-extrabold transition">
+            과거 기록 저장하기
           </button>
         </form>
 
         <div id="completedList" class="space-y-2.5"></div>
-      </div>
-
-      <!-- 탭 3: 전체 시간표 -->
-      <div id="tab-all" class="tab-panel hidden space-y-3">
-        <!-- 검색 및 소요시간 필터 -->
-        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm space-y-2.5">
-          <div class="relative">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-            </svg>
-            <input type="text" id="searchInput" placeholder="체험명 검색 (예: 피자가게, 드론)" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="durationFilterGroup">
-            <button data-duration="all" class="filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white whitespace-nowrap transition">전체</button>
-            <button data-duration="15" class="filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap transition">15분</button>
-            <button data-duration="20" class="filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap transition">20분</button>
-            <button data-duration="25" class="filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap transition">25분</button>
-            <button data-duration="30" class="filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap transition">30분</button>
-            <button data-duration="35" class="filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap transition">35분</button>
-            <button data-duration="40" class="filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap transition">40분</button>
-          </div>
-        </div>
-
-        <div id="allScheduleList" class="space-y-3"></div>
-      </div>
-
+      </section>
     </main>
-
-    <!-- 하단 고정 네비게이션 바 -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 z-30 flex items-center justify-around shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
-      <button data-tab="recommend" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-indigo-600 font-bold transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-        </svg>
-        <span class="text-[11px]">추천 체험</span>
-      </button>
-
-      <button data-tab="completed" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-slate-400 font-medium transition relative">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
-        <span class="text-[11px]">완료 관리</span>
-        <span id="navCompletedBadge" class="hidden absolute top-0 right-[26%] bg-emerald-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">0</span>
-      </button>
-
-      <button data-tab="all" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-slate-400 font-medium transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
-        </svg>
-        <span class="text-[11px]">전체 시간표</span>
-      </button>
-    </nav>
-
   </div>
 
-  <!-- 데이터 관리 & 시간표 업로드 모달 -->
-  <div id="dataModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-extrabold text-slate-900">시간표 및 기록 관리</h3>
-        <button id="closeDataModalBtn" class="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-
-      <!-- 기록 백업(내려받기) & 복원(업로드) -->
-      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 mb-4 space-y-2.5">
+  <!-- + 데이터 관리 모달 -->
+  <div id="dataModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <p class="text-xs font-bold text-emerald-900">💾 기록 백업 및 복원 (JSON)</p>
-          <p class="text-[11px] text-emerald-700 leading-relaxed mt-0.5">
-            앱을 껐다 켜도 기록이 날아가지 않도록 파일로 내려받아 보관하고, 언제든 다시 업로드해 이어서 관리하세요.
-          </p>
+          <h3 class="text-sm font-extrabold text-slate-900">데이터 및 기록 관리</h3>
+          <p class="text-[11px] text-slate-500">백업/복원 · 목표 횟수 · 새 체험 추가</p>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="exportJsonBtn" class="py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
-            <span>↓ 기록 내려받기</span>
+        <button id="closeDataModalBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- JSON 백업 및 복원 -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-800">기록 백업 및 복원 (JSON)</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportJsonBtn" type="button"
+              class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition">
+              기록 내려받기
+            </button>
+            <label class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold text-center cursor-pointer transition">
+              기록 업로드
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 체험별 목표 횟수 설정 -->
+        <div class="border-t border-slate-100 pt-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold text-slate-800">🎯 체험별 목표 횟수 설정</h4>
+              <p class="text-[10px] text-slate-500">기본 2회: 동물병원, 해양경찰구조대, 키즈미디어스튜디오, 경찰서</p>
+            </div>
+            <input id="targetSearchInput" type="text" placeholder="검색"
+              class="w-24 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+          </div>
+          <div id="targetCountList" class="max-h-48 overflow-y-auto space-y-1.5 pr-1"></div>
+        </div>
+
+        <!-- 새 체험 직접 추가 -->
+        <form id="addExpForm" class="border-t border-slate-100 pt-4 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-slate-800">새 체험 직접 추가</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="newExpName" type="text" required placeholder="체험 이름"
+              class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+            <select id="newExpFloor" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+              <option value="M층">M층</option>
+              <option value="3층">3층</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="newExpGroupId" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"></select>
+            <input id="newExpTarget" type="number" min="1" max="10" value="1" placeholder="목표 횟수"
+              class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition">
+            시간표에 추가하기
           </button>
-          <label class="py-2 px-3 bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-            <span>↑ 기록 업로드</span>
-            <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" />
-          </label>
-        </div>
-      </div>
+        </form>
 
-      <!-- 이미지 업로드 안내 -->
-      <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 mb-4">
-        <p class="text-xs font-bold text-indigo-800 mb-1">📷 시간표 사진 업로드 (참고/확장용)</p>
-        <p class="text-[11px] text-indigo-600 leading-relaxed mb-2.5">
-          현재 앱에는 업로드하신 1부·2부 전체 시간표가 미리 입력되어 있습니다. 다른 날짜의 시간표 사진이 있다면 아래에서 선택해 미리보기로 참고하거나 직접 체험을 추가할 수 있습니다.
-        </p>
-        <input type="file" id="imageUploadInput" accept="image/*" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700" />
-        <img id="imagePreview" class="hidden mt-3 w-full max-h-48 object-contain rounded-xl border border-indigo-200 bg-white" alt="업로드된 시간표 미리보기" />
-      </div>
-
-      <!-- 새 체험 추가 폼 -->
-      <form id="addExpForm" class="space-y-3 border-t border-slate-100 pt-4">
-        <h4 class="text-xs font-extrabold text-slate-700">새 체험 직접 추가</h4>
-        <div class="grid grid-cols-3 gap-2">
-          <input type="text" id="newExpName" placeholder="체험명" required class="col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <select id="newExpFloor" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
-            <option value="M층">M층</option>
-            <option value="3층">3층</option>
-          </select>
+        <!-- 기본값 복원 -->
+        <div class="border-t border-slate-100 pt-4">
+          <button id="restoreDefaultBtn" type="button"
+            class="w-full py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition">
+            기본 시간표 및 반복 목표(2회) 복원
+          </button>
+          <p class="text-[10px] text-slate-400 text-center mt-1.5">기존에 저장한 완료 기록은 유지됩니다.</p>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <input type="number" id="newExpDuration" placeholder="소요시간(분)" value="20" min="5" max="120" required class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-          <select id="newExpPart" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold">
-            <option value="1">1부 추가</option>
-            <option value="2">2부 추가</option>
-          </select>
-        </div>
-        <input type="text" id="newExpSlots" placeholder="시간 입력 (예: 09:35-09:55, 10:10-10:30)" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
-        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition">
-          시간표에 추가하기
-        </button>
-      </form>
-
-      <!-- 기본 데이터 복원 -->
-      <div class="border-t border-slate-100 mt-4 pt-4 flex items-center justify-between">
-        <span class="text-[11px] text-slate-500">수정된 시간표를 처음 상태로 되돌립니다.</span>
-        <button id="restoreDefaultBtn" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
-          기본값 복원
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- 토스트 알림 메시지 -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 bg-slate-900/90 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-lg whitespace-nowrap">
-  </div>
+  <!-- 토스트 알림 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] px-4 py-2.5 bg-slate-900/95 text-white text-xs font-bold rounded-2xl shadow-lg text-center transition-opacity"></div>
 
   <script>
-    /**
-     * 1. 기본 실제 시간표 데이터 (1부 / 2부)
-     */
-    const DEFAULT_GROUPS = [
-      {
-        id: '15-A',
-        title: '15분 체험실',
-        duration: 15,
-        experiences: [
-          { name: '자동차정비소', floor: '3층' }
-        ],
-        part1: ['09:35-09:50', '10:00-10:15', '10:25-10:40', '10:50-11:05', '11:15-11:30', '11:40-11:55', '12:05-12:20', '12:30-12:45', '12:55-13:10'],
-        part2: ['14:35-14:50', '15:00-15:15', '15:25-15:40', '15:50-16:05', '16:15-16:30', '16:40-16:55', '17:05-17:20', '17:30-17:45', '17:55-18:10']
-      },
-      {
-        id: '20-A',
-        title: '20분 체험실 (그룹 A)',
-        duration: 20,
-        experiences: [
-          { name: '슈즈아틀리에', floor: 'M층' },
-          { name: '신문사', floor: 'M층' },
-          { name: '메타버스월드', floor: '3층' },
-          { name: '업사이클링팩토리', floor: '3층' },
-          { name: '우주센터', floor: '3층' }
-        ],
-        part1: ['09:35-09:55', '10:00-10:20', '10:30-10:50', '11:00-11:20', '11:30-11:50', '12:00-12:20', '12:30-12:50', '12:55-13:15'],
-        part2: ['14:35-14:55', '15:00-15:20', '15:30-15:50', '16:00-16:20', '16:30-16:50', '17:00-17:20', '17:30-17:50', '17:55-18:15']
-      },
-      {
-        id: '20-B',
-        title: '20분 체험실 (그룹 B)',
-        duration: 20,
-        experiences: [
-          { name: '달콤카페', floor: 'M층' },
-          { name: '건설탐험대', floor: 'M층' },
-          { name: 'VR게임스테이션', floor: '3층' }
-        ],
-        part1: ['09:40-10:00', '10:10-10:30', '10:40-11:00', '11:10-11:30', '11:40-12:00', '12:10-12:30', '12:40-13:00'],
-        part2: ['14:40-15:00', '15:10-15:30', '15:40-16:00', '16:10-16:30', '16:40-17:00', '17:10-17:30', '17:40-18:00']
-      },
-      {
-        id: '20-C',
-        title: '20분 체험실 (그룹 C)',
-        duration: 20,
-        experiences: [
-          { name: '클라이밍 아레나', floor: '3층' }
-        ],
-        part1: ['09:45-10:05', '10:15-10:35', '10:45-11:05', '11:15-11:35', '11:45-12:05', '12:15-12:35', '12:45-13:05'],
-        part2: ['14:45-15:05', '15:15-15:35', '15:45-16:05', '16:15-16:35', '16:45-17:05', '17:15-17:35', '17:45-18:05']
-      },
-      {
-        id: '20-D',
-        title: '20분 체험실 (그룹 D)',
-        duration: 20,
-        experiences: [
-          { name: 'AR신발패턴실', floor: 'M층' }
-        ],
-        part1: ['09:50-10:10', '10:20-10:40', '10:50-11:10', '11:20-11:40', '11:50-12:10', '12:20-12:40'],
-        part2: ['14:50-15:10', '15:20-15:40', '15:50-16:10', '16:20-16:40', '16:50-17:10', '17:20-17:40']
-      },
-      {
-        id: '25-A',
-        title: '25분 체험실 (그룹 A)',
-        duration: 25,
-        experiences: [
-          { name: '드론연구소', floor: 'M층' },
-          { name: '꽃집', floor: '3층' },
-          { name: '로봇공학연구소', floor: '3층' },
-          { name: '사회복지관', floor: '3층' },
-          { name: '슈퍼마켓', floor: '3층' },
-          { name: '은행', floor: '3층' }
-        ],
-        part1: ['09:35-10:00', '10:10-10:35', '10:45-11:10', '11:20-11:45', '11:55-12:20', '12:30-12:55'],
-        part2: ['14:35-15:00', '15:10-15:35', '15:45-16:10', '16:20-16:45', '16:55-17:20', '17:30-17:55']
-      },
-      {
-        id: '25-B',
-        title: '25분 체험실 (그룹 B)',
-        duration: 25,
-        experiences: [
-          { name: '빵부장연구소', floor: '3층' },
-          { name: '스마트건설사이트', floor: '3층' },
-          { name: 'K-POP스테이지', floor: '3층' }
-        ],
-        part1: ['09:40-10:05', '10:15-10:40', '10:50-11:15', '11:25-11:50', '12:00-12:25', '12:35-13:00'],
-        part2: ['14:40-15:05', '15:15-15:40', '15:50-16:15', '16:25-16:50', '17:00-17:25', '17:35-18:00']
-      },
-      {
-        id: '25-C',
-        title: '25분 체험실 (그룹 C)',
-        duration: 25,
-        experiences: [
-          { name: '디지털갤러리', floor: 'M층' },
-          { name: 'HI스토리TV', floor: '3층' },
-          { name: 'K-스쿨 프로젝트', floor: '3층' }
-        ],
-        part1: ['09:45-10:10', '10:20-10:45', '10:55-11:20', '11:30-11:55', '12:05-12:30', '12:40-13:05'],
-        part2: ['14:45-15:10', '15:20-15:45', '15:55-16:20', '16:30-16:55', '17:05-17:30', '17:40-18:05']
-      },
-      {
-        id: '30-A',
-        title: '30분 체험실',
-        duration: 30,
-        experiences: [
-          { name: '동물병원', floor: 'M층' },
-          { name: '레이싱경기장', floor: 'M층' },
-          { name: '병원신생아실', floor: 'M층' },
-          { name: '애니메이션스튜디오', floor: 'M층' },
-          { name: '치과의원', floor: 'M층' },
-          { name: '경찰서', floor: '3층' },
-          { name: '공룡캠프', floor: '3층' },
-          { name: '마법사학교', floor: '3층' },
-          { name: '소방서', floor: '3층' },
-          { name: '스마트해상교통관제센터', floor: '3층' },
-          { name: '전기안전센터', floor: '3층' },
-          { name: '키즈미디어스튜디오', floor: '3층' },
-          { name: '택배회사', floor: '3층' },
-          { name: '해양경찰구조대', floor: '3층' }
-        ],
-        part1: ['09:35-10:05', '10:10-10:40', '10:50-11:20', '11:30-12:00', '12:10-12:40', '12:45-13:15'],
-        part2: ['14:35-15:05', '15:10-15:40', '15:50-16:20', '16:30-17:00', '17:10-17:40', '17:45-18:15']
-      },
-      {
-        id: '35-A',
-        title: '35분 체험실',
-        duration: 35,
-        experiences: [
-          { name: '야구경기장', floor: 'M층' },
-          { name: '외과수술실', floor: 'M층' },
-          { name: '방송국', floor: '3층' }
-        ],
-        part1: ['09:40-10:15', '10:25-11:00', '11:10-11:45', '11:55-12:30', '12:40-13:15'],
-        part2: ['14:40-15:15', '15:25-16:00', '16:10-16:45', '16:55-17:30', '17:40-18:15']
-      },
-      {
-        id: '40-A',
-        title: '40분 체험실',
-        duration: 40,
-        experiences: [
-          { name: '피자가게', floor: '3층' }
-        ],
-        part1: ['09:45-10:25', '10:35-11:15', '11:25-12:05', '12:15-12:55'],
-        part2: ['14:45-15:25', '15:35-16:15', '16:25-17:05', '17:15-17:55']
-      }
-    ];
+    document.addEventListener('DOMContentLoaded', () => {
+      const STORAGE_KEY = 'kidzania_planner_v3';
 
-    /**
-     * 2. 앱 상태 및 로컬 스토리지 키
-     */
-    const STORAGE_KEY = 'exp_timetable_app_v1';
-
-    let state = {
-      groups: JSON.parse(JSON.stringify(DEFAULT_GROUPS)),
-      part: 1,                  // 1 또는 2
-      baseTime: '09:30',        // HH:MM
-      completed: {},            // { [expName]: { name, floor, duration, start, end, part, completedAt } }
-      activeExp: null,          // { name, floor, duration, start, end, part }
-      currentTab: 'recommend',  // 'recommend' | 'completed' | 'all'
-      filterWait: 'all',        // 'all' | 0 | 5 | 10
-      filterFloor: 'all',       // 'all' | 'M층' | '3층'
-      filterDuration: 'all',    // 'all' | '15' ...
-      searchQuery: ''
-    };
-
-    /**
-     * 유틸리티 함수: HH:MM -> 분 단위 숫자
-     */
-    function toMinutes(timeStr) {
-      if (!timeStr) return 0;
-      const [h, m] = timeStr.split(':').map(Number);
-      return h * 60 + m;
-    }
-
-    function getCurrentHHMM() {
-      const now = new Date();
-      const h = String(now.getHours()).padStart(2, '0');
-      const m = String(now.getMinutes()).padStart(2, '0');
-      return `${h}:${m}`;
-    }
-
-    function getTodayYYYYMMDD() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.remove('opacity-0', '-translate-y-2');
-      toast.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0', '-translate-y-2');
-        toast.classList.remove('opacity-100', 'translate-y-0');
-      }, 2200);
-    }
-
-    function getFloorBadgeClass(floor) {
-      if (floor === 'M층') {
-        return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-      }
-      return 'bg-orange-50 text-orange-700 border border-orange-200';
-    }
-
-    function getTotalExperienceCount() {
-      const set = new Set();
-      state.groups.forEach(g => g.experiences.forEach(e => set.add(e.name)));
-      return set.size;
-    }
-
-    /**
-     * 로컬 스토리지 저장/불러오기
-     */
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          groups: state.groups,
-          part: state.part,
-          baseTime: state.baseTime,
-          completed: state.completed,
-          activeExp: state.activeExp
-        }));
-      } catch (e) {
-        console.warn('저장 실패:', e);
-      }
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed.groups && Array.isArray(parsed.groups)) state.groups = parsed.groups;
-        if (parsed.part === 1 || parsed.part === 2) state.part = parsed.part;
-        if (parsed.baseTime) state.baseTime = parsed.baseTime;
-        if (parsed.completed) state.completed = parsed.completed;
-        if (parsed.activeExp) state.activeExp = parsed.activeExp;
-      } catch (e) {
-        console.warn('불러오기 실패:', e);
-      }
-    }
-
-    /**
-     * 3. 렌더링 함수
-     */
-    function renderAll() {
-      renderHeader();
-      renderActiveBanner();
-      renderRecommendTab();
-      renderCompletedTab();
-      renderAllScheduleTab();
-      renderTabs();
-    }
-
-    function renderHeader() {
-      const part1Btn = document.getElementById('part1Btn');
-      const part2Btn = document.getElementById('part2Btn');
-      const partRangeBadge = document.getElementById('partRangeBadge');
-      const baseTimeInput = document.getElementById('baseTimeInput');
-
-      if (state.part === 1) {
-        part1Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition-all';
-        part2Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all';
-        partRangeBadge.textContent = '09:30~13:30';
-      } else {
-        part2Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-500 text-white shadow-sm transition-all';
-        part1Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all';
-        partRangeBadge.textContent = '14:30~18:30';
-      }
-
-      baseTimeInput.value = state.baseTime;
-
-      const totalCount = getTotalExperienceCount();
-      const doneCount = Object.keys(state.completed).length;
-      document.getElementById('progressText').textContent = `${doneCount} / ${totalCount}`;
-      const percent = totalCount > 0 ? Math.min(100, Math.round((doneCount / totalCount) * 100)) : 0;
-      document.getElementById('progressBar').style.width = `${percent}%`;
-
-      const navBadge = document.getElementById('navCompletedBadge');
-      if (doneCount > 0) {
-        navBadge.textContent = doneCount;
-        navBadge.classList.remove('hidden');
-      } else {
-        navBadge.classList.add('hidden');
-      }
-    }
-
-    function renderActiveBanner() {
-      const banner = document.getElementById('activeBanner');
-      if (!state.activeExp) {
-        banner.classList.add('hidden');
-        return;
-      }
-      banner.classList.remove('hidden');
-      document.getElementById('activeName').textContent = state.activeExp.name;
-      document.getElementById('activeFloorBadge').textContent = state.activeExp.floor;
-      document.getElementById('activeTimeRange').textContent =
-        `${state.activeExp.part}부 · ${state.activeExp.start} ~ ${state.activeExp.end} (${state.activeExp.duration}분 체험)`;
-    }
-
-    function renderTabs() {
-      ['recommend', 'completed', 'all'].forEach(t => {
-        const panel = document.getElementById(`tab-${t}`);
-        if (state.currentTab === t) {
-          panel.classList.remove('hidden');
-        } else {
-          panel.classList.add('hidden');
+      // 기본 내장 시간표 (1부: 09:30~13:30 / 2부: 14:30~18:30)
+      const DEFAULT_GROUPS = [
+        {
+          id: '15-A',
+          title: '15분 체험실',
+          duration: 15,
+          experiences: [
+            { name: '자동차정비소', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:35-09:50', '10:00-10:15', '10:25-10:40', '10:50-11:05', '11:15-11:30', '11:40-11:55', '12:05-12:20', '12:30-12:45', '12:55-13:10'],
+          part2: ['14:35-14:50', '15:00-15:15', '15:25-15:40', '15:50-16:05', '16:15-16:30', '16:40-16:55', '17:05-17:20', '17:30-17:45', '17:55-18:10']
+        },
+        {
+          id: '20-A',
+          title: '20분 체험실 A',
+          duration: 20,
+          experiences: [
+            { name: '슈즈아틀리에', floor: 'M층', targetCount: 1 },
+            { name: '신문사', floor: 'M층', targetCount: 1 },
+            { name: '메타버스월드', floor: '3층', targetCount: 1 },
+            { name: '업사이클링팩토리', floor: '3층', targetCount: 1 },
+            { name: '우주센터', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:35-09:55', '10:00-10:20', '10:30-10:50', '11:00-11:20', '11:30-11:50', '12:00-12:20', '12:30-12:50', '12:55-13:15'],
+          part2: ['14:35-14:55', '15:00-15:20', '15:30-15:50', '16:00-16:20', '16:30-16:50', '17:00-17:20', '17:30-17:50', '17:55-18:15']
+        },
+        {
+          id: '20-B',
+          title: '20분 체험실 B',
+          duration: 20,
+          experiences: [
+            { name: '달콤카페', floor: 'M층', targetCount: 1 },
+            { name: '건설탐험대', floor: 'M층', targetCount: 1 },
+            { name: 'VR게임스테이션', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:40-10:00', '10:10-10:30', '10:40-11:00', '11:10-11:30', '11:40-12:00', '12:10-12:30', '12:40-13:00'],
+          part2: ['14:40-15:00', '15:10-15:30', '15:40-16:00', '16:10-16:30', '16:40-17:00', '17:10-17:30', '17:40-18:00']
+        },
+        {
+          id: '20-C',
+          title: '20분 체험실 C',
+          duration: 20,
+          experiences: [
+            { name: '클라이밍 아레나', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:45-10:05', '10:15-10:35', '10:45-11:05', '11:15-11:35', '11:45-12:05', '12:15-12:35', '12:45-13:05'],
+          part2: ['14:45-15:05', '15:15-15:35', '15:45-16:05', '16:15-16:35', '16:45-17:05', '17:15-17:35', '17:45-18:05']
+        },
+        {
+          id: '20-D',
+          title: '20분 체험실 D',
+          duration: 20,
+          experiences: [
+            { name: 'AR신발패턴실', floor: 'M층', targetCount: 1 }
+          ],
+          part1: ['09:50-10:10', '10:20-10:40', '10:50-11:10', '11:20-11:40', '11:50-12:10', '12:20-12:40'],
+          part2: ['14:50-15:10', '15:20-15:40', '15:50-16:10', '16:20-16:40', '16:50-17:10', '17:20-17:40']
+        },
+        {
+          id: '25-A',
+          title: '25분 체험실 A',
+          duration: 25,
+          experiences: [
+            { name: '드론연구소', floor: 'M층', targetCount: 1 },
+            { name: '꽃집', floor: '3층', targetCount: 1 },
+            { name: '로봇공학연구소', floor: '3층', targetCount: 1 },
+            { name: '사회복지관', floor: '3층', targetCount: 1 },
+            { name: '슈퍼마켓', floor: '3층', targetCount: 1 },
+            { name: '은행', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:35-10:00', '10:10-10:35', '10:45-11:10', '11:20-11:45', '11:55-12:20', '12:30-12:55'],
+          part2: ['14:35-15:00', '15:10-15:35', '15:45-16:10', '16:20-16:45', '16:55-17:20', '17:30-17:55']
+        },
+        {
+          id: '25-B',
+          title: '25분 체험실 B',
+          duration: 25,
+          experiences: [
+            { name: '빵부장연구소', floor: '3층', targetCount: 1 },
+            { name: '스마트건설사이트', floor: '3층', targetCount: 1 },
+            { name: 'K-POP 스테이지', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:40-10:05', '10:15-10:40', '10:50-11:15', '11:25-11:50', '12:00-12:25', '12:35-13:00'],
+          part2: ['14:40-15:05', '15:15-15:40', '15:50-16:15', '16:25-16:50', '17:00-17:25', '17:35-18:00']
+        },
+        {
+          id: '25-C',
+          title: '25분 체험실 C',
+          duration: 25,
+          experiences: [
+            { name: '디지털갤러리', floor: 'M층', targetCount: 1 },
+            { name: 'HI스토리TV', floor: '3층', targetCount: 1 },
+            { name: 'K-스쿨 프로젝트', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:45-10:10', '10:20-10:45', '10:55-11:20', '11:30-11:55', '12:05-12:30', '12:40-13:05'],
+          part2: ['14:45-15:10', '15:20-15:45', '15:55-16:20', '16:30-16:55', '17:05-17:30', '17:40-18:05']
+        },
+        {
+          id: '30-A',
+          title: '30분 체험실',
+          duration: 30,
+          experiences: [
+            { name: '동물병원', floor: 'M층', targetCount: 2 },
+            { name: '레이싱경기장', floor: 'M층', targetCount: 1 },
+            { name: '병원신생아실', floor: 'M층', targetCount: 1 },
+            { name: '애니메이션스튜디오', floor: 'M층', targetCount: 1 },
+            { name: '치과의원', floor: 'M층', targetCount: 1 },
+            { name: '경찰서', floor: '3층', targetCount: 2 },
+            { name: '공룡캠프', floor: '3층', targetCount: 1 },
+            { name: '마법사학교', floor: '3층', targetCount: 1 },
+            { name: '소방서', floor: '3층', targetCount: 1 },
+            { name: '스마트해상교통관제센터', floor: '3층', targetCount: 1 },
+            { name: '전기안전센터', floor: '3층', targetCount: 1 },
+            { name: '키즈미디어스튜디오', floor: '3층', targetCount: 2 },
+            { name: '택배회사', floor: '3층', targetCount: 1 },
+            { name: '해양경찰구조대', floor: '3층', targetCount: 2 }
+          ],
+          part1: ['09:35-10:05', '10:10-10:40', '10:50-11:20', '11:30-12:00', '12:10-12:40', '12:45-13:15'],
+          part2: ['14:35-15:05', '15:10-15:40', '15:50-16:20', '16:30-17:00', '17:10-17:40', '17:45-18:15']
+        },
+        {
+          id: '35-A',
+          title: '35분 체험실',
+          duration: 35,
+          experiences: [
+            { name: '야구경기장', floor: 'M층', targetCount: 1 },
+            { name: '외과수술실', floor: 'M층', targetCount: 1 },
+            { name: '방송국', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:40-10:15', '10:25-11:00', '11:10-11:45', '11:55-12:30', '12:40-13:15'],
+          part2: ['14:40-15:15', '15:25-16:00', '16:10-16:45', '16:55-17:30', '17:40-18:15']
+        },
+        {
+          id: '40-A',
+          title: '40분 체험실',
+          duration: 40,
+          experiences: [
+            { name: '피자가게', floor: '3층', targetCount: 1 }
+          ],
+          part1: ['09:45-10:25', '10:35-11:15', '11:25-12:05', '12:15-12:55'],
+          part2: ['14:45-15:25', '15:35-16:15', '16:25-17:05', '17:15-17:55']
         }
-      });
+      ];
 
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isCurrent = btn.dataset.tab === state.currentTab;
-        if (isCurrent) {
-          btn.classList.add('text-indigo-600', 'font-bold');
-          btn.classList.remove('text-slate-400', 'font-medium');
-        } else {
-          btn.classList.remove('text-indigo-600', 'font-bold');
-          btn.classList.add('text-slate-400', 'font-medium');
-        }
-      });
-    }
+      // 앱 상태
+      const state = {
+        groups: clone(DEFAULT_GROUPS),
+        part: 1,
+        baseTime: '09:30',
+        completed: [],      // [{ id, name, part, time, date, note }]
+        targetCounts: {},   // { [name]: number }
+        activeExp: null,    // { name, floor, duration, start, end, part }
+        currentTab: 'recommend',
+        filterFloor: 'all',
+        filterWait: 'all',
+        filterDuration: 'all',
+        searchQuery: '',
+        targetSearchQuery: ''
+      };
 
-    /**
-     * 탭 1: 추천 체험 렌더링
-     */
-    function renderRecommendTab() {
-      const listEl = document.getElementById('recommendList');
-      const countEl = document.getElementById('recommendCount');
-      const baseMin = toMinutes(state.baseTime);
+      // 유틸리티
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
 
-      // 필터 버튼 스타일 업데이트
-      document.querySelectorAll('.filter-wait-btn').forEach(btn => {
-        const active = String(btn.dataset.wait) === String(state.filterWait);
-        btn.className = active
-          ? 'filter-wait-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition'
-          : 'filter-wait-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 transition';
-      });
-      document.querySelectorAll('.filter-floor-btn').forEach(btn => {
-        const val = btn.dataset.floor;
-        const active = val === state.filterFloor;
-        if (val === 'all') {
-          btn.className = active
-            ? 'filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-white transition'
-            : 'filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 transition';
-        } else if (val === 'M층') {
-          btn.className = active
-            ? 'filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white transition'
-            : 'filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition';
-        } else {
-          btn.className = active
-            ? 'filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-orange-500 text-white transition'
-            : 'filter-floor-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 transition';
-        }
-      });
+      function getToday() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
 
-      // 현재 기준 시간 이후 가장 빠른 슬롯 1개씩 추천
-      const candidates = [];
-      state.groups.forEach(group => {
-        const slots = state.part === 1 ? group.part1 : group.part2;
-        if (!slots || slots.length === 0) return;
+      function toMinutes(hhmm) {
+        if (!hhmm || typeof hhmm !== 'string') return 0;
+        const [h, m] = hhmm.split(':').map(Number);
+        if (Number.isNaN(h) || Number.isNaN(m)) return 0;
+        return h * 60 + m;
+      }
 
-        // 조건을 만족하는 가장 빠른 시간 찾기
-        const nextSlot = slots.find(slot => {
-          const [startStr] = slot.split('-');
-          const waitMin = toMinutes(startStr) - baseMin;
-          if (waitMin < 0) return false;
-          if (state.filterWait !== 'all' && waitMin < Number(state.filterWait)) return false;
-          return true;
-        });
+      function makeId() {
+        return 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      }
 
-        if (!nextSlot) return;
-        const [start, end] = nextSlot.split('-');
-        const waitMin = toMinutes(start) - baseMin;
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
-        group.experiences.forEach(exp => {
-          if (state.completed[exp.name]) return; // 이미 완료한 체험 제외
-          if (state.activeExp && state.activeExp.name === exp.name) return; // 현재 진행 중 제외
-          if (state.filterFloor !== 'all' && exp.floor !== state.filterFloor) return;
-
-          candidates.push({
-            name: exp.name,
-            floor: exp.floor,
-            duration: group.duration,
-            start,
-            end,
-            waitMin,
-            part: state.part
+      function getDefaultTargetCounts(groups) {
+        const map = {};
+        (groups || []).forEach(g => {
+          (g.experiences || []).forEach(e => {
+            if (e.targetCount && Number(e.targetCount) > 1) {
+              map[e.name] = Number(e.targetCount);
+            }
           });
         });
-      });
-
-      // 시작 시간 빠른 순 -> 대기시간 짧은 순 -> 이름순 정렬
-      candidates.sort((a, b) => {
-        if (a.waitMin !== b.waitMin) return a.waitMin - b.waitMin;
-        if (a.duration !== b.duration) return a.duration - b.duration;
-        return a.name.localeCompare(b.name, 'ko');
-      });
-
-      countEl.textContent = `${candidates.length}건`;
-
-      if (candidates.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
-            <p class="text-sm font-bold text-slate-600">조건에 맞는 추천 체험이 없습니다.</p>
-            <p class="text-xs text-slate-400 mt-1">기준 시간을 앞당기거나 필터를 조정해 보세요.</p>
-          </div>
-        `;
-        return;
+        return map;
       }
 
-      listEl.innerHTML = candidates.map(item => {
-        const waitLabel = item.waitMin === 0 ? '지금 바로 시작!' : `${item.waitMin}분 후 시작`;
-        const waitClass = item.waitMin === 0
-          ? 'bg-rose-50 text-rose-600 border-rose-200'
-          : item.waitMin <= 10
-            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-            : 'bg-slate-100 text-slate-600 border-slate-200';
+      function getExpInfo(name) {
+        for (const g of state.groups) {
+          const found = g.experiences.find(e => e.name === name);
+          if (found) return { name: found.name, floor: found.floor, duration: g.duration, groupId: g.id };
+        }
+        return { name, floor: '3층', duration: 20, groupId: '' };
+      }
 
-        return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${waitClass}">${waitLabel}</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${getFloorBadgeClass(item.floor)}">${item.floor}</span>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.duration}분</span>
-              </div>
-              <h3 class="text-base font-extrabold text-slate-900 truncate">${item.name}</h3>
-              <p class="text-xs font-semibold text-slate-500 mt-0.5">${item.start} ~ ${item.end}</p>
+      function getTargetCount(name) {
+        if (state.targetCounts && state.targetCounts[name]) {
+          return Math.max(1, Number(state.targetCounts[name]) || 1);
+        }
+        for (const g of state.groups) {
+          const found = g.experiences.find(e => e.name === name);
+          if (found && found.targetCount) return Math.max(1, Number(found.targetCount));
+        }
+        return 1;
+      }
+
+      function getCompletedCount(name) {
+        return state.completed.filter(item => item.name === name).length;
+      }
+
+      function getFloorBadgeClass(floor) {
+        return floor === 'M층'
+          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : 'bg-orange-50 text-orange-700 border border-orange-200';
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 2300);
+      }
+
+      // 기존/신규 백업 데이터 자동 마이그레이션
+      function normalizeCompleted(raw) {
+        const list = Array.isArray(raw)
+          ? raw
+          : (raw && typeof raw === 'object' ? Object.values(raw) : []);
+
+        return list
+          .filter(item => item && item.name)
+          .map(item => {
+            const name = item.name === '병부장연구소' ? '빵부장연구소'
+              : item.name === '궁중캠프' ? '공룡캠프'
+              : String(item.name);
+            const time = item.time || (item.start && item.end ? `${item.start}~${item.end}` : (item.start || ''));
+            return {
+              id: item.id || makeId(),
+              name,
+              part: Number(item.part) === 2 ? 2 : 1,
+              time,
+              date: item.date || getToday(),
+              note: item.note || ''
+            };
+          });
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            groups: state.groups,
+            part: state.part,
+            baseTime: state.baseTime,
+            completed: state.completed,
+            targetCounts: state.targetCounts,
+            activeExp: state.activeExp
+          }));
+        } catch (e) {
+          console.warn('저장 실패:', e);
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.targetCounts = getDefaultTargetCounts(state.groups);
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.groups) && parsed.groups.length > 0) {
+            state.groups = parsed.groups;
+          }
+          if (parsed.part === 1 || parsed.part === 2) state.part = parsed.part;
+          if (typeof parsed.baseTime === 'string' && /^\d{2}:\d{2}$/.test(parsed.baseTime)) {
+            state.baseTime = parsed.baseTime;
+          }
+          state.completed = normalizeCompleted(parsed.completed);
+          state.targetCounts = {
+            ...getDefaultTargetCounts(state.groups),
+            ...(parsed.targetCounts && typeof parsed.targetCounts === 'object' ? parsed.targetCounts : {})
+          };
+          state.activeExp = parsed.activeExp && parsed.activeExp.name ? parsed.activeExp : null;
+        } catch (e) {
+          console.warn('불러오기 실패(기본값으로 복구):', e);
+          state.groups = clone(DEFAULT_GROUPS);
+          state.completed = [];
+          state.targetCounts = getDefaultTargetCounts(state.groups);
+          state.activeExp = null;
+        }
+      }
+
+      // 전체 렌더링
+      function renderAll() {
+        renderHeader();
+        renderTabs();
+        renderActiveBanner();
+        renderRecommendTab();
+        renderAllScheduleTab();
+        renderCompletedTab();
+        renderTargetCountList();
+        populateSelects();
+      }
+
+      function renderHeader() {
+        const names = new Set();
+        state.groups.forEach(g => g.experiences.forEach(e => names.add(e.name)));
+        const totalExps = names.size;
+        let doneExps = 0;
+        names.forEach(n => {
+          if (getCompletedCount(n) >= getTargetCount(n)) doneExps += 1;
+        });
+        const totalRecords = state.completed.length;
+        const pct = totalExps > 0 ? Math.min(100, Math.round((doneExps / totalExps) * 100)) : 0;
+
+        document.getElementById('progressText').textContent = `${doneExps} / ${totalExps} (기록 ${totalRecords}건)`;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+
+        const badge = document.getElementById('navCompletedBadge');
+        if (totalRecords > 0) {
+          badge.textContent = String(totalRecords);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      function renderTabs() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === state.currentTab;
+          btn.className = `tab-btn py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1 ${
+            isActive ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+          }`;
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${state.currentTab}`);
+        });
+      }
+
+      function renderActiveBanner() {
+        const banner = document.getElementById('activeExpBanner');
+        if (!state.activeExp) {
+          banner.classList.add('hidden');
+          return;
+        }
+        banner.classList.remove('hidden');
+        document.getElementById('activeExpMeta').textContent = `${state.activeExp.part}부 · ${state.activeExp.floor} · ${state.activeExp.duration}분`;
+        document.getElementById('activeExpName').textContent = state.activeExp.name;
+        document.getElementById('activeExpTime').textContent = `${state.activeExp.start} ~ ${state.activeExp.end}`;
+      }
+
+      function renderRecommendTab() {
+        const p1 = document.getElementById('part1Btn');
+        const p2 = document.getElementById('part2Btn');
+        p1.className = `py-2 rounded-xl text-xs font-extrabold border transition ${
+          state.part === 1 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200'
+        }`;
+        p2.className = `py-2 rounded-xl text-xs font-extrabold border transition ${
+          state.part === 2 ? 'bg-rose-500 text-white border-rose-500 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200'
+        }`;
+
+        document.getElementById('baseTimeInput').value = state.baseTime;
+
+        document.querySelectorAll('.floor-filter').forEach(btn => {
+          const active = btn.dataset.floor === state.filterFloor;
+          btn.className = `floor-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0 ${
+            active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'
+          }`;
+        });
+        document.querySelectorAll('.wait-filter').forEach(btn => {
+          const active = btn.dataset.wait === state.filterWait;
+          btn.className = `wait-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0 ${
+            active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'
+          }`;
+        });
+
+        const baseMin = toMinutes(state.baseTime);
+        const candidates = [];
+
+        state.groups.forEach(group => {
+          const slots = state.part === 1 ? group.part1 : group.part2;
+          // 기준 시간 이후 가장 빠른 슬롯 찾기
+          let nextSlot = null;
+          for (const slot of slots) {
+            const [start, end] = slot.split('-');
+            if (toMinutes(start) >= baseMin) {
+              nextSlot = { start, end, waitMin: toMinutes(start) - baseMin };
+              break;
+            }
+          }
+          if (!nextSlot) return;
+          if (state.filterWait !== 'all' && nextSlot.waitMin > Number(state.filterWait)) return;
+
+          group.experiences.forEach(exp => {
+            if (state.filterFloor !== 'all' && exp.floor !== state.filterFloor) return;
+            const doneCnt = getCompletedCount(exp.name);
+            const targetCnt = getTargetCount(exp.name);
+            if (doneCnt >= targetCnt) return;
+            if (state.activeExp && state.activeExp.name === exp.name) return;
+
+            candidates.push({
+              name: exp.name,
+              floor: exp.floor,
+              duration: group.duration,
+              start: nextSlot.start,
+              end: nextSlot.end,
+              waitMin: nextSlot.waitMin,
+              doneCnt,
+              targetCnt
+            });
+          });
+        });
+
+        candidates.sort((a, b) => {
+          if (a.waitMin !== b.waitMin) return a.waitMin - b.waitMin;
+          return a.name.localeCompare(b.name, 'ko');
+        });
+
+        document.getElementById('recommendSummary').textContent = `추천 체험 ${candidates.length}건 (${state.baseTime} 기준)`;
+        const listEl = document.getElementById('recommendList');
+
+        if (candidates.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
+              <p class="text-sm font-bold text-slate-600">조건에 맞는 추천 체험이 없습니다.</p>
+              <p class="text-xs text-slate-400 mt-1">기준 시간을 앞당기거나 필터를 해제해 보세요.</p>
             </div>
+          `;
+          return;
+        }
 
-            <div class="flex flex-col gap-1.5 shrink-0">
-              <button onclick="startExperience('${escapeQuotes(item.name)}', '${item.floor}', ${item.duration}, '${item.start}', '${item.end}')"
-                class="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-sm transition whitespace-nowrap">
+        listEl.innerHTML = candidates.map(item => {
+          const waitLabel = item.waitMin === 0 ? '지금 바로 시작!' : `${item.waitMin}분 후 시작`;
+          const waitClass = item.waitMin === 0
+            ? 'bg-rose-50 text-rose-600 border-rose-200'
+            : item.waitMin <= 10
+              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+              : 'bg-slate-100 text-slate-600 border-slate-200';
+          const progressBadge = item.targetCnt > 1
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                item.doneCnt > 0
+                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                  : 'bg-violet-50 text-violet-700 border border-violet-200'
+              }">${item.doneCnt > 0 ? `진행중 ${item.doneCnt}/${item.targetCnt}` : `목표 ${item.targetCnt}회`}</span>`
+            : '';
+
+          return `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${waitClass}">${waitLabel}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getFloorBadgeClass(item.floor)}">${item.floor}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.duration}분</span>
+                  ${progressBadge}
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.name)}</h3>
+                <p class="text-xs font-semibold text-slate-500 mt-0.5">${item.start} ~ ${item.end}</p>
+              </div>
+              <button type="button"
+                data-action="start"
+                data-name="${escapeHtml(item.name)}"
+                data-floor="${escapeHtml(item.floor)}"
+                data-duration="${item.duration}"
+                data-start="${item.start}"
+                data-end="${item.end}"
+                class="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs font-extrabold shrink-0 shadow-sm transition">
                 체험 시작
               </button>
-              <button onclick="quickComplete('${escapeQuotes(item.name)}', '${item.floor}', ${item.duration}, '${item.start}', '${item.end}')"
-                class="px-3 py-1 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-lg text-[10px] font-semibold transition">
-                바로 완료
-              </button>
             </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    /**
-     * 탭 2: 완료 관리 렌더링
-     */
-    function renderCompletedTab() {
-      const listEl = document.getElementById('completedList');
-      const items = Object.values(state.completed).sort((a, b) => {
-        const dateA = a.date || '';
-        const dateB = b.date || '';
-        if (dateA !== dateB) return dateB.localeCompare(dateA); // 최신 날짜 우선
-        if (a.part !== b.part) return a.part - b.part;
-        return toMinutes(a.start || '00:00') - toMinutes(b.start || '00:00');
-      });
-
-      if (items.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
-            <p class="text-sm font-bold text-slate-600">아직 완료한 체험이 없습니다.</p>
-            <p class="text-xs text-slate-400 mt-1">[추천 체험] 탭에서 시작하거나 [+ 과거 추가]로 등록해 보세요.</p>
-          </div>
-        `;
-        return;
+          `;
+        }).join('');
       }
 
-      listEl.innerHTML = items.map(item => `
-        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0 flex-1">
-            <div class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-sm">
-              ✓
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${getFloorBadgeClass(item.floor)}">${item.floor}</span>
-                <span class="text-[10px] font-semibold text-slate-400">${item.part}부 · ${item.duration}분</span>
-              </div>
-              <h3 class="text-sm font-extrabold text-slate-800 truncate">${item.name}</h3>
-              <div class="flex flex-wrap items-center gap-2 mt-1">
-                <input type="date" value="${item.date || getTodayYYYYMMDD()}"
-                  onchange="updateCompletedDate('${escapeQuotes(item.name)}', this.value)"
-                  class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
-                <span class="text-[11px] font-medium text-slate-500">${item.start ? `${item.start} ~ ${item.end}` : '수동 완료'}</span>
-              </div>
-            </div>
-          </div>
+      function renderAllScheduleTab() {
+        const durations = ['all', ...Array.from(new Set(state.groups.map(g => String(g.duration)))).sort((a, b) => Number(a) - Number(b))];
+        document.getElementById('durationFilterBar').innerHTML = durations.map(d => {
+          const active = state.filterDuration === d;
+          return `
+            <button type="button" data-duration="${d}"
+              class="duration-filter px-2.5 py-1 rounded-full text-[11px] font-bold border transition shrink-0 ${
+                active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'
+              }">
+              ${d === 'all' ? '전체' : `${d}분`}
+            </button>
+          `;
+        }).join('');
 
-          <button onclick="undoComplete('${escapeQuotes(item.name)}')"
-            class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-[11px] font-bold shrink-0 transition">
-            취소/복구
-          </button>
-        </div>
-      `).join('');
-    }
+        const q = state.searchQuery.trim().toLowerCase();
+        const listEl = document.getElementById('allScheduleList');
 
-    /**
-     * 과거 체험 추가 드롭다운 채우기
-     */
-    function populatePastExpSelect() {
-      const select = document.getElementById('pastExpSelect');
-      if (!select) return;
-      const options = [];
-      state.groups.forEach(g => {
-        g.experiences.forEach(e => {
-          options.push({ name: e.name, floor: e.floor, duration: g.duration });
-        });
-      });
-      options.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-      select.innerHTML = options.map(o =>
-        `<option value="${escapeQuotes(o.name)}|${o.floor}|${o.duration}">${o.name} (${o.floor} · ${o.duration}분)</option>`
-      ).join('');
-    }
+        const html = state.groups
+          .filter(g => state.filterDuration === 'all' || String(g.duration) === state.filterDuration)
+          .map(g => {
+            const exps = g.experiences.filter(e => !q || e.name.toLowerCase().includes(q));
+            if (exps.length === 0) return '';
+            const slots = state.part === 1 ? g.part1 : g.part2;
 
-    /**
-     * 탭 3: 전체 시간표 렌더링
-     */
-    function renderAllScheduleTab() {
-      const listEl = document.getElementById('allScheduleList');
-      const query = state.searchQuery.trim().toLowerCase();
-
-      document.querySelectorAll('.filter-duration-btn').forEach(btn => {
-        const active = String(btn.dataset.duration) === String(state.filterDuration);
-        btn.className = active
-          ? 'filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white whitespace-nowrap transition'
-          : 'filter-duration-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap transition';
-      });
-
-      const filteredGroups = state.groups.filter(g => {
-        if (state.filterDuration !== 'all' && String(g.duration) !== String(state.filterDuration)) return false;
-        if (query) {
-          return g.experiences.some(e => e.name.toLowerCase().includes(query)) || g.title.toLowerCase().includes(query);
-        }
-        return true;
-      });
-
-      if (filteredGroups.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
-            <p class="text-sm font-bold text-slate-600">검색 결과가 없습니다.</p>
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = filteredGroups.map(g => {
-        const slots = state.part === 1 ? g.part1 : g.part2;
-        const exps = query
-          ? g.experiences.filter(e => e.name.toLowerCase().includes(query))
-          : g.experiences;
-
-        return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 class="text-sm font-extrabold text-slate-900">${g.title}</h3>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${state.part}부 시간표</span>
-            </div>
-
-            <!-- 체험 목록 (완료 토글) -->
-            <div class="flex flex-wrap gap-1.5">
-              ${exps.map(exp => {
-                const isDone = Boolean(state.completed[exp.name]);
-                return `
-                  <button onclick="toggleManualComplete('${escapeQuotes(exp.name)}', '${exp.floor}', ${g.duration})"
-                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
-                      isDone
-                        ? 'bg-slate-100 text-slate-400 border-slate-200 line-through'
-                        : exp.floor === 'M층'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                          : 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100'
-                    }">
-                    <span>${isDone ? '✓' : exp.floor}</span>
-                    <span>${exp.name}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-
-            <!-- 운영 시간표 칩 -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1">
-              ${slots.map(s => `
-                <div class="text-center text-[11px] font-semibold py-1.5 px-2 rounded-lg bg-slate-50 text-slate-600 border border-slate-100">
-                  ${s.replace('-', ' ~ ')}
+            return `
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-extrabold text-slate-900">${escapeHtml(g.title)}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${state.part}부 · ${g.duration}분</span>
                 </div>
-              `).join('')}
-            </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${exps.map(exp => {
+                    const doneCnt = getCompletedCount(exp.name);
+                    const targetCnt = getTargetCount(exp.name);
+                    const isFull = doneCnt >= targetCnt;
+                    const badge = targetCnt > 1
+                      ? `${doneCnt}/${targetCnt}`
+                      : (isFull ? '완료' : '');
+
+                    return `
+                      <button type="button"
+                        data-action="manual-complete"
+                        data-name="${escapeHtml(exp.name)}"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition ${
+                          isFull
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 line-through'
+                            : doneCnt > 0
+                              ? 'bg-amber-50 border-amber-300 text-amber-800'
+                              : exp.floor === 'M층'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                : 'bg-orange-50 border-orange-200 text-orange-800'
+                        }">
+                        <span class="text-[10px] opacity-75">${escapeHtml(exp.floor)}</span>
+                        <span>${escapeHtml(exp.name)}</span>
+                        ${badge ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-white/80 text-slate-700">${badge}</span>` : ''}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="text-[11px] font-medium text-slate-500 bg-slate-50 rounded-xl p-2 leading-relaxed">
+                  ${slots.map(s => s.replace('-', '~')).join(' · ')}
+                </div>
+              </div>
+            `;
+          })
+          .filter(Boolean)
+          .join('');
+
+        listEl.innerHTML = html || `
+          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 text-xs font-bold text-slate-500">
+            검색 결과가 없습니다.
           </div>
         `;
-      }).join('');
-    }
-
-    /**
-     * 4. 액션 핸들러
-     */
-    function escapeQuotes(str) {
-      return str.replace(/'/g, "\\'");
-    }
-
-    window.startExperience = function(name, floor, duration, start, end) {
-      state.activeExp = { name, floor, duration, start, end, part: state.part };
-      // 종료 시간으로 바로 기준 시간을 이동시켜 다음 추천을 미리 볼 수 있게 함
-      state.baseTime = end;
-      saveState();
-      renderAll();
-      showToast(`'${name}' 시작! 종료 시간(${end}) 기준 추천을 보여드립니다.`);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    window.quickComplete = function(name, floor, duration, start, end) {
-      state.completed[name] = { name, floor, duration, start, end, part: state.part, date: getTodayYYYYMMDD() };
-      if (state.activeExp && state.activeExp.name === name) {
-        state.activeExp = null;
       }
-      saveState();
-      renderAll();
-      showToast(`'${name}' 완료 목록에 추가했습니다.`);
-    };
 
-    window.undoComplete = function(name) {
-      delete state.completed[name];
-      saveState();
-      renderAll();
-      showToast(`'${name}' 완료 상태를 취소했습니다.`);
-    };
+      function renderCompletedTab() {
+        const listEl = document.getElementById('completedList');
+        const items = [...state.completed].sort((a, b) => {
+          if (a.date !== b.date) return (b.date || '').localeCompare(a.date || '');
+          if (a.part !== b.part) return a.part - b.part;
+          return (a.time || '').localeCompare(b.time || '');
+        });
 
-    window.updateCompletedDate = function(name, newDate) {
-      if (!state.completed[name]) return;
-      state.completed[name].date = newDate;
-      saveState();
-      renderCompletedTab();
-      showToast(`'${name}' 날짜를 ${newDate}(으)로 수정했습니다.`);
-    };
+        if (items.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
+              <p class="text-sm font-bold text-slate-600">완료된 체험 기록이 없습니다.</p>
+              <p class="text-xs text-slate-400 mt-1">[추천 동선]에서 체험을 완료하거나 [+ 과거 추가]로 등록해 보세요.</p>
+            </div>
+          `;
+          return;
+        }
 
-    window.toggleManualComplete = function(name, floor, duration) {
-      if (state.completed[name]) {
-        delete state.completed[name];
-        showToast(`'${name}' 완료 해제`);
-      } else {
-        state.completed[name] = { name, floor, duration, start: '', end: '', part: state.part, date: getTodayYYYYMMDD() };
-        showToast(`'${name}' 완료 표시됨`);
+        listEl.innerHTML = items.map(item => {
+          const info = getExpInfo(item.name);
+          const doneCnt = getCompletedCount(item.name);
+          const targetCnt = getTargetCount(item.name);
+          const countBadge = targetCnt > 1
+            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                doneCnt >= targetCnt
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+              }">${doneCnt}/${targetCnt}회</span>`
+            : '';
+
+          return `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${getFloorBadgeClass(info.floor)}">${info.floor}</span>
+                    <span class="text-[10px] font-semibold text-slate-400">${item.part}부 · ${info.duration}분</span>
+                    ${countBadge}
+                  </div>
+                  <h3 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.name)}</h3>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <input type="date" value="${escapeHtml(item.date)}"
+                      data-action="update-date" data-id="${escapeHtml(item.id)}"
+                      class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+                    <span class="text-[11px] font-medium text-slate-500">${item.time ? escapeHtml(item.time) : '수동 완료'}</span>
+                  </div>
+                </div>
+                <button type="button" data-action="delete-record" data-id="${escapeHtml(item.id)}"
+                  class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-[11px] font-bold shrink-0 transition">
+                  삭제
+                </button>
+              </div>
+              <input type="text" value="${escapeHtml(item.note)}"
+                data-action="update-note" data-id="${escapeHtml(item.id)}"
+                placeholder="세부 메모 (예: 1차 교통경찰, 2차 과학수사)"
+                class="w-full text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+            </div>
+          `;
+        }).join('');
       }
-      saveState();
-      renderAll();
-    };
 
-    /**
-     * 5. 이벤트 바인딩
-     */
-    function bindEvents() {
-      // 1부 / 2부 전환
+      function renderTargetCountList() {
+        const listEl = document.getElementById('targetCountList');
+        const q = state.targetSearchQuery.trim().toLowerCase();
+        const seen = new Set();
+        const exps = [];
+        state.groups.forEach(g => {
+          g.experiences.forEach(e => {
+            if (seen.has(e.name)) return;
+            seen.add(e.name);
+            if (q && !e.name.toLowerCase().includes(q)) return;
+            exps.push({ name: e.name, floor: e.floor });
+          });
+        });
+
+        exps.sort((a, b) => {
+          const diff = getTargetCount(b.name) - getTargetCount(a.name);
+          if (diff !== 0) return diff;
+          return a.name.localeCompare(b.name, 'ko');
+        });
+
+        listEl.innerHTML = exps.map(e => {
+          const target = getTargetCount(e.name);
+          const done = getCompletedCount(e.name);
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5">
+              <div class="min-w-0 flex items-center gap-1.5">
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${getFloorBadgeClass(e.floor)}">${e.floor}</span>
+                <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(e.name)}</span>
+                <span class="text-[10px] text-slate-400">(${done}/${target})</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="target-delta" data-name="${escapeHtml(e.name)}" data-delta="-1"
+                  class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100">-</button>
+                <span class="w-5 text-center text-xs font-extrabold ${target > 1 ? 'text-indigo-600' : 'text-slate-700'}">${target}</span>
+                <button type="button" data-action="target-delta" data-name="${escapeHtml(e.name)}" data-delta="1"
+                  class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function populateSelects() {
+        const pastSel = document.getElementById('pastExpSelect');
+        const names = [];
+        const seen = new Set();
+        state.groups.forEach(g => g.experiences.forEach(e => {
+          if (!seen.has(e.name)) {
+            seen.add(e.name);
+            names.push({ name: e.name, floor: e.floor });
+          }
+        }));
+        names.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        pastSel.innerHTML = names.map(n => `<option value="${escapeHtml(n.name)}">${escapeHtml(n.name)} (${n.floor})</option>`).join('');
+
+        const groupSel = document.getElementById('newExpGroupId');
+        groupSel.innerHTML = state.groups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.title)}</option>`).join('');
+      }
+
+      // 이벤트 위임 (안전하고 깔끔한 클릭/변경 처리)
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+
+        // 탭 전환
+        if (btn.classList.contains('tab-btn')) {
+          state.currentTab = btn.dataset.tab;
+          renderTabs();
+          return;
+        }
+        // 층수 필터
+        if (btn.classList.contains('floor-filter')) {
+          state.filterFloor = btn.dataset.floor;
+          renderRecommendTab();
+          return;
+        }
+        // 대기시간 필터
+        if (btn.classList.contains('wait-filter')) {
+          state.filterWait = btn.dataset.wait;
+          renderRecommendTab();
+          return;
+        }
+        // 소요시간 필터
+        if (btn.classList.contains('duration-filter')) {
+          state.filterDuration = btn.dataset.duration;
+          renderAllScheduleTab();
+          return;
+        }
+
+        const action = btn.dataset.action;
+        if (!action) return;
+
+        if (action === 'start') {
+          state.activeExp = {
+            name: btn.dataset.name,
+            floor: btn.dataset.floor,
+            duration: Number(btn.dataset.duration),
+            start: btn.dataset.start,
+            end: btn.dataset.end,
+            part: state.part
+          };
+          state.baseTime = btn.dataset.end;
+          saveState();
+          renderAll();
+          showToast(`'${state.activeExp.name}' 시작! 종료 시간(${state.activeExp.end}) 기준 추천으로 이동합니다.`);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (action === 'manual-complete') {
+          const name = btn.dataset.name;
+          state.completed.push({
+            id: makeId(),
+            name,
+            part: state.part,
+            time: '',
+            date: getToday(),
+            note: ''
+          });
+          saveState();
+          renderAll();
+          showToast(`'${name}' 완료 1회 추가 (${getCompletedCount(name)}/${getTargetCount(name)}회)`);
+        } else if (action === 'delete-record') {
+          const id = btn.dataset.id;
+          state.completed = state.completed.filter(r => r.id !== id);
+          saveState();
+          renderAll();
+          showToast('기록 1건을 삭제했습니다.');
+        } else if (action === 'target-delta') {
+          const name = btn.dataset.name;
+          const delta = Number(btn.dataset.delta);
+          const next = Math.min(10, Math.max(1, getTargetCount(name) + delta));
+          state.targetCounts[name] = next;
+          saveState();
+          renderAll();
+          showToast(`'${name}' 목표 횟수: ${next}회`);
+        }
+      });
+
+      document.addEventListener('change', (e) => {
+        const el = e.target;
+        const action = el.dataset?.action;
+        if (!action) return;
+        const target = state.completed.find(r => r.id === el.dataset.id);
+        if (!target) return;
+
+        if (action === 'update-date') {
+          target.date = el.value || getToday();
+          saveState();
+          renderCompletedTab();
+          showToast('날짜를 수정했습니다.');
+        } else if (action === 'update-note') {
+          target.note = el.value;
+          saveState();
+          showToast('메모를 저장했습니다.');
+        }
+      });
+
+      // 정적 컨트롤 바인딩
       document.getElementById('part1Btn').addEventListener('click', () => {
         state.part = 1;
         state.baseTime = '09:30';
         saveState();
         renderAll();
-        showToast('1부 시간표(09:30~13:30)로 전환했습니다.');
       });
       document.getElementById('part2Btn').addEventListener('click', () => {
         state.part = 2;
         state.baseTime = '14:30';
         saveState();
         renderAll();
-        showToast('2부 시간표(14:30~18:30)로 전환했습니다.');
       });
-
-      // 기준 시간 변경
       document.getElementById('baseTimeInput').addEventListener('change', (e) => {
         if (e.target.value) {
           state.baseTime = e.target.value;
@@ -1029,139 +1095,132 @@
           renderRecommendTab();
         }
       });
-
-      // 현재 시간 동기화
-      document.getElementById('syncNowBtn').addEventListener('click', () => {
-        const nowStr = getCurrentHHMM();
-        state.baseTime = nowStr;
+      document.getElementById('setNowBtn').addEventListener('click', () => {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        state.baseTime = `${hh}:${mm}`;
+        state.part = now.getHours() >= 14 ? 2 : 1;
         saveState();
         renderAll();
-        showToast(`현재 시간(${nowStr})으로 동기화했습니다.`);
+        showToast(`현재 시간(${state.baseTime}, ${state.part}부)으로 설정했습니다.`);
       });
 
-      // 진행 중인 체험 배너 버튼
       document.getElementById('completeActiveBtn').addEventListener('click', () => {
         if (!state.activeExp) return;
         const exp = state.activeExp;
-        state.completed[exp.name] = { ...exp, date: getTodayYYYYMMDD() };
+        state.completed.push({
+          id: makeId(),
+          name: exp.name,
+          part: exp.part,
+          time: `${exp.start}~${exp.end}`,
+          date: getToday(),
+          note: ''
+        });
         state.baseTime = exp.end;
         state.activeExp = null;
         saveState();
         renderAll();
-        showToast(`'${exp.name}' 완료! 다음 체험을 추천해 드립니다.`);
+        showToast(`'${exp.name}' 완료 처리되었습니다!`);
       });
-
       document.getElementById('cancelActiveBtn').addEventListener('click', () => {
-        if (!state.activeExp) return;
-        const name = state.activeExp.name;
         state.activeExp = null;
         saveState();
         renderAll();
-        showToast(`'${name}' 진행을 취소했습니다.`);
       });
 
-      // 하단 탭 네비게이션
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.currentTab = btn.dataset.tab;
-          renderTabs();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-      });
-
-      // 필터 버튼
-      document.querySelectorAll('.filter-wait-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.filterWait = btn.dataset.wait;
-          renderRecommendTab();
-        });
-      });
-      document.querySelectorAll('.filter-floor-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.filterFloor = btn.dataset.floor;
-          renderRecommendTab();
-        });
-      });
-      document.querySelectorAll('.filter-duration-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.filterDuration = btn.dataset.duration;
-          renderAllScheduleTab();
-        });
-      });
-
-      // 검색창
-      document.getElementById('searchInput').addEventListener('input', (e) => {
+      document.getElementById('allSearchInput').addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
         renderAllScheduleTab();
       });
 
-      // 완료 전체 초기화
+      // 과거 추가 폼
+      const pastForm = document.getElementById('addPastExpForm');
+      document.getElementById('toggleAddPastBtn').addEventListener('click', () => {
+        document.getElementById('pastExpDate').value = getToday();
+        pastForm.classList.toggle('hidden');
+      });
+      document.getElementById('closeAddPastBtn').addEventListener('click', () => {
+        pastForm.classList.add('hidden');
+      });
+      pastForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('pastExpSelect').value;
+        const date = document.getElementById('pastExpDate').value || getToday();
+        const part = Number(document.getElementById('pastExpPart').value) === 2 ? 2 : 1;
+        const time = document.getElementById('pastExpTime').value.trim();
+        const note = document.getElementById('pastExpNote').value.trim();
+
+        state.completed.push({ id: makeId(), name, part, time, date, note });
+        saveState();
+        renderAll();
+        pastForm.reset();
+        pastForm.classList.add('hidden');
+        showToast(`'${name}' 과거 기록을 등록했습니다.`);
+      });
+
       document.getElementById('resetCompletedBtn').addEventListener('click', () => {
-        if (Object.keys(state.completed).length === 0) return;
-        state.completed = {};
+        if (state.completed.length === 0) return;
+        state.completed = [];
         saveState();
         renderAll();
         showToast('완료 기록을 모두 초기화했습니다.');
       });
 
-      // 과거 완료 체험 추가 폼 토글 및 등록
-      const addPastForm = document.getElementById('addPastExpForm');
-      document.getElementById('toggleAddPastBtn').addEventListener('click', () => {
-        populatePastExpSelect();
-        document.getElementById('pastExpDate').value = getTodayYYYYMMDD();
-        addPastForm.classList.toggle('hidden');
+      // 데이터 모달
+      const modal = document.getElementById('dataModal');
+      document.getElementById('openDataModalBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('closeDataModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
       });
-      document.getElementById('closeAddPastBtn').addEventListener('click', () => {
-        addPastForm.classList.add('hidden');
+
+      document.getElementById('targetSearchInput').addEventListener('input', (e) => {
+        state.targetSearchQuery = e.target.value;
+        renderTargetCountList();
       });
-      addPastForm.addEventListener('submit', (e) => {
+
+      document.getElementById('addExpForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const raw = document.getElementById('pastExpSelect').value;
-        const [name, floor, durationStr] = raw.split('|');
-        const date = document.getElementById('pastExpDate').value || getTodayYYYYMMDD();
-        const part = Number(document.getElementById('pastExpPart').value);
-        const start = document.getElementById('pastExpStart').value || '';
-        const end = document.getElementById('pastExpEnd').value || '';
+        const name = document.getElementById('newExpName').value.trim();
+        const floor = document.getElementById('newExpFloor').value;
+        const groupId = document.getElementById('newExpGroupId').value;
+        const targetCount = Math.min(10, Math.max(1, Number(document.getElementById('newExpTarget').value) || 1));
+        if (!name) return;
 
-        state.completed[name] = {
-          name,
-          floor,
-          duration: Number(durationStr),
-          start,
-          end,
-          part,
-          date
-        };
-        saveState();
-        renderAll();
-        addPastForm.reset();
-        addPastForm.classList.add('hidden');
-        showToast(`'${name}'(${date}) 과거 기록을 등록했습니다.`);
+        const group = state.groups.find(g => g.id === groupId);
+        if (group) {
+          group.experiences.push({ name, floor, targetCount });
+          if (targetCount > 1) state.targetCounts[name] = targetCount;
+          saveState();
+          renderAll();
+          e.target.reset();
+          showToast(`'${name}' 체험을 추가했습니다.`);
+        }
       });
 
-      // 기록 JSON 내려받기 (백업)
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
-        const backupData = {
+        const payload = {
           exportedAt: new Date().toISOString(),
           groups: state.groups,
           part: state.part,
           baseTime: state.baseTime,
           completed: state.completed,
+          targetCounts: state.targetCounts,
           activeExp: state.activeExp
         };
-        const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `체험기록_백업_${getTodayYYYYMMDD()}.json`;
+        a.download = `잡월드_체험기록_${getToday()}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        showToast('기록 파일을 내려받았습니다.');
+        showToast('JSON 백업 파일을 내려받았습니다.');
       });
 
-      // 기록 JSON 업로드 (복원)
       document.getElementById('importJsonInput').addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -1169,15 +1228,19 @@
         reader.onload = (ev) => {
           try {
             const parsed = JSON.parse(ev.target.result);
-            if (parsed.groups && Array.isArray(parsed.groups)) state.groups = parsed.groups;
+            if (Array.isArray(parsed.groups) && parsed.groups.length > 0) state.groups = parsed.groups;
             if (parsed.part === 1 || parsed.part === 2) state.part = parsed.part;
-            if (parsed.baseTime) state.baseTime = parsed.baseTime;
-            if (parsed.completed && typeof parsed.completed === 'object') state.completed = parsed.completed;
+            if (typeof parsed.baseTime === 'string') state.baseTime = parsed.baseTime;
+            state.completed = normalizeCompleted(parsed.completed);
+            state.targetCounts = {
+              ...getDefaultTargetCounts(state.groups),
+              ...(parsed.targetCounts && typeof parsed.targetCounts === 'object' ? parsed.targetCounts : {})
+            };
             state.activeExp = parsed.activeExp || null;
             saveState();
             renderAll();
             modal.classList.add('hidden');
-            showToast('백업 파일에서 기록을 성공적으로 복원했습니다.');
+            showToast('백업 파일에서 기록을 복원했습니다.');
           } catch (err) {
             showToast('올바른 JSON 백업 파일이 아닙니다.');
           }
@@ -1186,72 +1249,17 @@
         reader.readAsText(file);
       });
 
-      // 데이터 관리 모달 열기/닫기
-      const modal = document.getElementById('dataModal');
-      document.getElementById('openDataModalBtn').addEventListener('click', () => modal.classList.remove('hidden'));
-      document.getElementById('closeDataModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.add('hidden');
-      });
-
-      // 이미지 업로드 미리보기
-      document.getElementById('imageUploadInput').addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = document.getElementById('imagePreview');
-          img.src = ev.target.result;
-          img.classList.remove('hidden');
-        };
-        reader.readAsDataURL(file);
-      });
-
-      // 새 체험 추가 폼
-      document.getElementById('addExpForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const name = document.getElementById('newExpName').value.trim();
-        const floor = document.getElementById('newExpFloor').value;
-        const duration = Number(document.getElementById('newExpDuration').value) || 20;
-        const part = Number(document.getElementById('newExpPart').value);
-        const rawSlots = document.getElementById('newExpSlots').value;
-        const slots = rawSlots.split(',').map(s => s.trim()).filter(s => /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(s));
-
-        if (!name || slots.length === 0) {
-          showToast('체험명과 올바른 시간 형식(HH:MM-HH:MM)을 입력하세요.');
-          return;
-        }
-
-        state.groups.push({
-          id: 'custom-' + Date.now(),
-          title: `${duration}분 추가 체험실`,
-          duration,
-          experiences: [{ name, floor }],
-          part1: part === 1 ? slots : [],
-          part2: part === 2 ? slots : []
-        });
-
-        saveState();
-        renderAll();
-        e.target.reset();
-        modal.classList.add('hidden');
-        showToast(`'${name}' 체험이 추가되었습니다.`);
-      });
-
-      // 기본값 복원
       document.getElementById('restoreDefaultBtn').addEventListener('click', () => {
-        state.groups = JSON.parse(JSON.stringify(DEFAULT_GROUPS));
+        state.groups = clone(DEFAULT_GROUPS);
+        state.targetCounts = getDefaultTargetCounts(state.groups);
         saveState();
         renderAll();
         modal.classList.add('hidden');
-        showToast('기본 시간표 데이터로 복원했습니다.');
+        showToast('기본 시간표 및 반복 목표(2회)로 복원했습니다.');
       });
-    }
 
-    // 앱 초기화
-    window.addEventListener('DOMContentLoaded', () => {
+      // 초기 실행
       loadState();
-      bindEvents();
       renderAll();
     });
   </script>
